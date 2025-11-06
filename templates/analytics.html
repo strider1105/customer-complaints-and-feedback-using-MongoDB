@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Customer Support System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="bi bi-graph-up"></i> Analytics Dashboard
+    </h2>
+    <button class="btn btn-outline-primary" onclick="loadAnalytics()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh Data
+    </button>
+</div>
+
+<!-- Loading indicator -->
+<div id="analyticsLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2 text-muted">Loading analytics data...</p>
+</div>
+
+<!-- Analytics Cards -->
+<div id="analyticsContent" style="display: none;">
+    <div class="row g-4 mb-4">
+        <!-- Average Resolution Time Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card analytics-card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-clock-history display-4 mb-3"></i>
+                    <h5 class="card-title">Average Resolution Time</h5>
+                    <div class="analytics-number" id="avgResolutionTime">--</div>
+                    <p class="card-text">hours</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Average Satisfaction Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card analytics-card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-star-fill display-4 mb-3"></i>
+                    <h5 class="card-title">Average Satisfaction</h5>
+                    <div class="analytics-number" id="avgSatisfaction">--</div>
+                    <p class="card-text">out of 5</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Resolved Complaints Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card analytics-card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-check-circle-fill display-4 mb-3"></i>
+                    <h5 class="card-title">Resolved Complaints</h5>
+                    <div class="analytics-number" id="totalResolved">--</div>
+                    <p class="card-text">complaints</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Statistics -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-bar-chart"></i> Performance Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-primary mb-1" id="totalComplaints">--</h4>
+                                <small class="text-muted">Total Complaints</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-warning mb-1" id="openComplaints">--</h4>
+                                <small class="text-muted">Open Complaints</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-success mb-1" id="closedComplaints">--</h4>
+                                <small class="text-muted">Closed Complaints</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <h4 class="text-info mb-1" id="resolutionRate">--%</h4>
+                            <small class="text-muted">Resolution Rate</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pie-chart"></i> Issue Types
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="issueTypesChart">
+                        <!-- Issue types will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- No Data Message -->
+<div id="noDataMessage" class="text-center py-5" style="display: none;">
+    <div class="card">
+        <div class="card-body">
+            <i class="bi bi-graph-down display-1 text-muted"></i>
+            <h4 class="mt-3">No Analytics Data Available</h4>
+            <p class="text-muted">
+                There are no resolved complaints yet. Analytics will be available once complaints are resolved.
+            </p>
+            <div class="mt-4">
+                <a href="{{ url_for('complaints') }}" class="btn btn-primary me-2">
+                    <i class="bi bi-list-ul"></i> Manage Complaints
+                </a>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-plus"></i> Submit Complaint
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Message -->
+<div id="errorMessage" class="text-center py-5" style="display: none;">
+    <div class="card">
+        <div class="card-body">
+            <i class="bi bi-exclamation-triangle display-1 text-danger"></i>
+            <h4 class="mt-3">Error Loading Analytics</h4>
+            <p class="text-muted" id="errorText">
+                Unable to load analytics data. Please try again.
+            </p>
+            <button class="btn btn-primary" onclick="loadAnalytics()">
+                <i class="bi bi-arrow-clockwise"></i> Retry
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadAnalytics();
+});
+
+function loadAnalytics() {
+    const loading = document.getElementById('analyticsLoading');
+    const content = document.getElementById('analyticsContent');
+    const noData = document.getElementById('noDataMessage');
+    const error = document.getElementById('errorMessage');
+    
+    // Show loading, hide others
+    loading.style.display = 'block';
+    content.style.display = 'none';
+    noData.style.display = 'none';
+    error.style.display = 'none';
+    
+    fetch('/api/analytics')
+        .then(response => response.json())
+        .then(data => {
+            loading.style.display = 'none';
+            
+            if (data.success) {
+                if (data.analytics.total_closed > 0) {
+                    displayAnalytics(data.analytics, data.summary);
+                    content.style.display = 'block';
+                } else {
+                    noData.style.display = 'block';
+                }
+            } else {
+                showError(data.message);
+            }
+        })
+        .catch(err => {
+            loading.style.display = 'none';
+            showError('Failed to load analytics data');
+            console.error('Error:', err);
+        });
+}
+
+function displayAnalytics(analytics, summary) {
+    // Main analytics cards
+    document.getElementById('avgResolutionTime').textContent = 
+        analytics.avg_resolution_time ? analytics.avg_resolution_time.toFixed(1) : '--';
+    
+    document.getElementById('avgSatisfaction').textContent = 
+        analytics.avg_satisfaction ? analytics.avg_satisfaction.toFixed(1) : '--';
+    
+    document.getElementById('totalResolved').textContent = analytics.total_closed;
+    
+    // Summary statistics
+    document.getElementById('totalComplaints').textContent = summary.total;
+    document.getElementById('openComplaints').textContent = summary.open;
+    document.getElementById('closedComplaints').textContent = summary.closed;
+    
+    const resolutionRate = summary.total > 0 ? ((summary.closed / summary.total) * 100).toFixed(1) : 0;
+    document.getElementById('resolutionRate').textContent = resolutionRate + '%';
+    
+    // Issue types chart (simple list for now)
+    displayIssueTypes(summary.issue_types);
+}
+
+function displayIssueTypes(issueTypes) {
+    const container = document.getElementById('issueTypesChart');
+    container.innerHTML = '';
+    
+    if (!issueTypes || Object.keys(issueTypes).length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No data available</p>';
+        return;
+    }
+    
+    // Sort issue types by count
+    const sortedTypes = Object.entries(issueTypes)
+        .sort(([,a], [,b]) => b - a)
+        .slice(0, 5); // Show top 5
+    
+    sortedTypes.forEach(([type, count]) => {
+        const percentage = ((count / Object.values(issueTypes).reduce((a, b) => a + b, 0)) * 100).toFixed(1);
+        
+        const item = document.createElement('div');
+        item.className = 'mb-2';
+        item.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-truncate" title="${type}">${type}</small>
+                <small class="text-muted">${count} (${percentage}%)</small>
+            </div>
+            <div class="progress" style="height: 4px;">
+                <div class="progress-bar" style="width: ${percentage}%"></div>
+            </div>
+        `;
+        container.appendChild(item);
+    });
+}
+
+function showError(message) {
+    document.getElementById('errorText').textContent = message;
+    document.getElementById('errorMessage').style.display = 'block';
+}
+</script>
+{% endblock %}

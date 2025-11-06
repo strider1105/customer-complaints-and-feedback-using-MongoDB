@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Complaint - Customer Support System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> Submit a Complaint
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Please provide details about your issue. We'll review your complaint and get back to you as soon as possible.
+                </p>
+
+                <form id="complaintForm" method="POST" action="{{ url_for('submit_complaint') }}" class="needs-validation" novalidate>
+                    <!-- Customer ID -->
+                    <div class="mb-3">
+                        <label for="customer_id" class="form-label">
+                            Customer ID <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="customer_id" 
+                               name="customer_id" 
+                               required
+                               placeholder="Enter your customer ID">
+                        <div class="invalid-feedback">
+                            Please provide a valid customer ID.
+                        </div>
+                    </div>
+
+                    <!-- Issue Type -->
+                    <div class="mb-3">
+                        <label for="issue_type" class="form-label">
+                            Issue Type <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="issue_type" name="issue_type" required>
+                            <option value="">Select an issue type</option>
+                            <option value="Delivery Delay">Delivery Delay</option>
+                            <option value="Product Quality">Product Quality</option>
+                            <option value="Billing Issue">Billing Issue</option>
+                            <option value="Customer Service">Customer Service</option>
+                            <option value="Technical Support">Technical Support</option>
+                            <option value="Refund Request">Refund Request</option>
+                            <option value="Account Issue">Account Issue</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <div class="invalid-feedback">
+                            Please select an issue type.
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label">
+                            Description <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" 
+                                  id="description" 
+                                  name="description" 
+                                  rows="4" 
+                                  required
+                                  minlength="10"
+                                  placeholder="Please describe your issue in detail (minimum 10 characters)"></textarea>
+                        <div class="invalid-feedback">
+                            Please provide a detailed description (at least 10 characters).
+                        </div>
+                        <div class="form-text">
+                            <span id="charCount">0</span> characters
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status"></span>
+                            <i class="bi bi-send"></i> Submit Complaint
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('complaintForm');
+    const descriptionField = document.getElementById('description');
+    const charCount = document.getElementById('charCount');
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    // Character counter for description
+    descriptionField.addEventListener('input', function() {
+        const count = this.value.length;
+        charCount.textContent = count;
+        
+        if (count < 10) {
+            charCount.parentElement.className = 'form-text text-danger';
+        } else {
+            charCount.parentElement.className = 'form-text text-muted';
+        }
+    });
+
+    // Form submission handling
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (form.checkValidity()) {
+            showLoading(submitButton);
+            
+            // Submit form data
+            const formData = new FormData(form);
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading(submitButton);
+                
+                if (data.success) {
+                    showToast(`Complaint submitted successfully! ID: ${data.complaint_id}`, 'success');
+                    form.reset();
+                    form.classList.remove('was-validated');
+                    charCount.textContent = '0';
+                } else {
+                    showToast(data.message || 'Failed to submit complaint', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading(submitButton);
+                showToast('An error occurred. Please try again.', 'danger');
+                console.error('Error:', error);
+            });
+        }
+        
+        form.classList.add('was-validated');
+    });
+});
+</script>
+{% endblock %}
